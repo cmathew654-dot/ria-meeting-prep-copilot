@@ -1,0 +1,13 @@
+account,custodian,bucket,ticker,name,assetClass,marketValue,costBasis,expenseRatioBps,holdingPeriod,recentBuyDays
+Joint Trust (Schwab),Schwab,Taxable,SWVXX,Schwab Value Advantage MMF,Cash & Sweep,310000,310000,34,ST,999
+Joint Trust (Schwab),Schwab,Taxable,SPY,SPDR S&P 500 ETF Trust,US Equity,820000,590000,9,LT,999
+Joint Trust (Schwab),Schwab,Taxable,QQQ,Invesco QQQ Trust,US Equity,610000,405000,20,LT,999
+Joint Trust (Schwab),Schwab,Taxable,AAPL,Apple Inc.,US Equity,390000,195000,0,LT,999
+Joint Trust (Schwab),Schwab,Taxable,ITOT,iShares Core S&P Total US Stock,US Equity,240000,262000,3,ST,12
+Joint Trust (Schwab),Schwab,Taxable,VTI,Vanguard Total Stock Mkt ETF,US Equity,450000,380000,3,LT,12
+Joint Trust (Schwab),Schwab,Taxable,MUB,iShares National Muni Bond ETF,Fixed Income,740000,765000,5,LT,999
+Rollover IRA (Fidelity),Fidelity,Tax-Deferred,AGTHX,American Funds Growth Fund A,US Equity,495000,320000,64,LT,999
+Rollover IRA (Fidelity),Fidelity,Tax-Deferred,PIMIX,PIMCO Income Fund Instl,Fixed Income,520000,535000,62,LT,999
+Rollover IRA (Fidelity),Fidelity,Tax-Deferred,DODFX,Dodge & Cox International Stock,Intl Equity,385000,315000,62,LT,999
+Roth IRA (Schwab),Schwab,Tax-Free,VUG,Vanguard Growth ETF,US Equity,360000,220000,4,LT,999
+Roth IRA (Schwab),Schwab,Tax-Free,VXUS,Vanguard Total Intl Stock ETF,Intl Equity,280000,235000,7,LT,999

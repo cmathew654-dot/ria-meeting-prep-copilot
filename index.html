@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AdvisorPrep — RIA AI Meeting-Prep &amp; Compliance Copilot</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%230f2942'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='Arial,sans-serif' font-weight='700' font-size='14'%3EAP%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Compliance & Demo Banner -->
+  <div class="compliance-ribbon no-print">
+    <div class="ribbon-inner">
+      <div class="ribbon-left">
+        <span class="status-dot"></span>
+        <span class="ribbon-strong">SYNTHETIC DEMO ENVIRONMENT</span>
+        <span class="ribbon-sep">·</span>
+        <span>100% browser-local execution</span>
+        <span class="ribbon-sep">·</span>
+        <span>Zero real client PII</span>
+        <span class="ribbon-sep">·</span>
+        <span>Human-gated writes (zero auto-save / zero live orders)</span>
+      </div>
+      <div class="ribbon-right">
+        <button id="btnOpenCsvModal" class="ribbon-btn" type="button">Import Custodian CSV</button>
+        <button id="btnPrintBrief" class="ribbon-btn ribbon-btn-primary" type="button">Print / Export 1-Page Brief</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Application Header -->
+  <header class="topbar no-print">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">AP</div>
+        <div>
+          <div class="brand-title">AdvisorPrep <span class="brand-tag">RIA MCP Copilot</span></div>
+          <div class="brand-sub">Pre-meeting brief · Portfolio X-Ray · Raise-cash reconciliation · Human-gated CRM actions</div>
+        </div>
+      </div>
+
+      <div class="household-controls">
+        <label class="control-label" for="householdSelect">Household</label>
+        <select id="householdSelect" class="select-input"></select>
+        <div class="header-kpis" id="headerKpis"></div>
+      </div>
+    </div>
+
+    <!-- Primary Tab Navigation -->
+    <nav class="tabbar" aria-label="Workspace views">
+      <div class="tabbar-inner">
+        <button class="tab-btn active" data-tab="copilot" type="button">
+          1. MCP Copilot Brief
+          <span class="tab-badge" id="badgeAlerts">0</span>
+        </button>
+        <button class="tab-btn" data-tab="xray" type="button">
+          2. Portfolio X-Ray &amp; Overlap
+        </button>
+        <button class="tab-btn" data-tab="moneymap" type="button">
+          3. Money Map &amp; Raise-Cash Waterfall
+        </button>
+        <button class="tab-btn" data-tab="queue" type="button">
+          4. Human-Gated Approval Queue
+          <span class="tab-badge tab-badge-amber" id="badgeQueue">0</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <!-- TAB 1: MCP COPILOT BRIEF -->
+    <section id="tab-copilot" class="tab-panel active">
+      <div class="copilot-prompt-card no-print">
+        <div class="prompt-header">
+          <div>
+            <h2>Ask AdvisorPrep Copilot</h2>
+            <p class="muted">Orchestrates local MCP tool connectors across mock Wealthbox CRM notes, Schwab/Fidelity custodial lots, and RIA compliance guardrails.</p>
+          </div>
+          <div class="connector-pills">
+            <span class="conn-pill conn-ok">MCP: wealthbox-crm</span>
+            <span class="conn-pill conn-ok">MCP: custodian-lots</span>
+            <span class="conn-pill conn-ok">MCP: compliance-rules</span>
+          </div>
+        </div>
+
+        <form id="copilotForm" class="prompt-form">
+          <input
+            id="copilotInput"
+            type="text"
+            class="prompt-input"
+            placeholder="e.g., Prep my 2:00 PM review — check RMD, cash needs, ETF overlap, and stage Wealthbox follow-ups..."
+            autocomplete="off"
+          />
+          <button id="btnRunCopilot" class="btn btn-primary" type="submit">Run MCP Copilot</button>
+        </form>
+
+        <div class="quick-prompts" id="quickPrompts">
+          <button type="button" class="chip" data-prompt="Prep full 2:00 PM client review brief — surface RMD/compliance risks, fee drag, and stage Wealthbox follow-ups.">Full 2pm Review Brief</button>
+          <button type="button" class="chip" data-prompt="Model cash-raise waterfall cleanly without triggering 30-day wash sales and reconcile proceeds to $0.00 variance.">Cash-Raise &amp; Wash-Sale Check</button>
+          <button type="button" class="chip" data-prompt="Run look-through ETF overlap and legacy fund fee-drag audit across Schwab and Fidelity accounts.">Overlap &amp; Fee-Drag Audit</button>
+          <button type="button" class="chip" data-prompt="Summarize open Wealthbox CRM notes, CPA/attorney loops, and draft compliant post-meeting tasks.">CRM Loops &amp; Task Drafts</button>
+        </div>
+      </div>
+
+      <div class="grid-two-wide">
+        <!-- Left: Synthesized Pre-Meeting Brief -->
+        <div class="stack">
+          <div class="card" id="briefSummaryCard">
+            <div class="card-head">
+              <div>
+                <div class="eyebrow">PRE-MEETING EXECUTIVE BRIEF</div>
+                <h3 id="briefTitle">Loading household...</h3>
+              </div>
+              <div class="head-meta" id="briefMeta"></div>
+            </div>
+            <div id="briefBody" class="brief-body"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="eyebrow">WEALTHBOX CRM CONTEXT &amp; OPEN LOOPS</div>
+                <h3>Recent Advisor Notes &amp; External Advisors</h3>
+              </div>
+              <span class="tag-neutral" id="crmSyncTag">CRM Snapshot</span>
+            </div>
+            <div id="crmNotesList" class="crm-notes"></div>
+          </div>
+        </div>
+
+        <!-- Right: Live MCP Tool-Call Execution Trace -->
+        <div class="stack">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="eyebrow">DETERMINISTIC MCP TOOL TRACE</div>
+                <h3>Tool Calls &amp; Guardrail Checks</h3>
+              </div>
+              <div class="trace-meta" id="traceTiming">Ready</div>
+            </div>
+            <div id="mcpTraceList" class="trace-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="eyebrow">COMPLIANCE &amp; GUARDRAIL SUMMARY</div>
+                <h3>Flagged Exceptions</h3>
+              </div>
+              <button type="button" class="btn btn-sm btn-ghost" id="btnJumpQueue">Open Approval Queue →</button>
+            </div>
+            <div id="alertsList" class="alerts-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PORTFOLIO X-RAY & OVERLAP -->
+    <section id="tab-xray" class="tab-panel">
+      <div class="xray-toolbar card no-print">
+        <div class="toolbar-left">
+          <div>
+            <div class="eyebrow">MODEL BENCHMARK &amp; REBALANCE ENGINE</div>
+            <h3>Target Allocation Preset</h3>
+          </div>
+          <div class="preset-group" id="modelPresets">
+            <button type="button" class="preset-btn" data-model="growth">Growth 80/20</button>
+            <button type="button" class="preset-btn active" data-model="balanced">Balanced 60/40</button>
+            <button type="button" class="preset-btn" data-model="preservation">Preservation 40/60</button>
+            <button type="button" class="preset-btn" data-model="household">Household IPS Target</button>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <button type="button" class="btn btn-secondary" id="btnLoadSampleCsvInline">Load Sample Schwab/Fidelity CSV</button>
+        </div>
+      </div>
+
+      <div class="kpi-strip" id="xrayKpis"></div>
+
+      <div class="grid-two-equal">
+        <!-- Asset Allocation Drift -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="eyebrow">ASSET CLASS DRIFT</div>
+              <h3>Actual vs. Target Model ($)</h3>
+            </div>
+            <span class="tag-neutral" id="driftStatusTag">Live Math</span>
+          </div>
+          <div id="driftBars" class="drift-bars"></div>
+        </div>
+
+        <!-- Look-Through Overlap Scanner -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="eyebrow">LOOK-THROUGH CONCENTRATION</div>
+              <h3>Hidden Single-Stock Overlap Across Funds</h3>
+            </div>
+            <span class="tag-amber" id="overlapTag">Look-Through</span>
+          </div>
+          <p class="muted small-note">Combines direct stock holdings with weighted constituent exposures inside SPY, QQQ, VUG, VTI, and active equity mutual funds.</p>
+          <div id="overlapList" class="overlap-list"></div>
+        </div>
+      </div>
+
+      <!-- Fee Drag Audit -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">EXPENSE RATIO &amp; TAX-AWARE SWAP AUDIT</div>
+            <h3>Legacy Fund Fee Drag vs. Tax Impact</h3>
+          </div>
+          <span class="tag-emerald" id="feeSavingsTag">Annualized Savings</span>
+        </div>
+        <div id="feeAuditTableWrap" class="table-wrap"></div>
+      </div>
+
+      <!-- Custodial Holdings & Tax-Lot Table -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">AGGREGATED CUSTODIAL TAX LOTS</div>
+            <h3>Holdings, Unrealized G/L &amp; 30-Day Wash-Sale Flags</h3>
+          </div>
+          <div class="filter-group">
+            <select id="accountFilter" class="select-input select-sm"></select>
+          </div>
+        </div>
+        <div id="holdingsTableWrap" class="table-wrap"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CLIENT MONEY MAP & RAISE-CASH WATERFALL -->
+    <section id="tab-moneymap" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">CLIENT MONEY MAP — ONE-PAGE VISUAL</div>
+            <h3 id="mmHeadline">Household Income, Tax Buckets &amp; Guardrails</h3>
+          </div>
+          <button type="button" class="btn btn-sm btn-primary no-print" id="btnPrintFromMap">Export 1-Page PDF Brief</button>
+        </div>
+
+        <!-- Income Row -->
+        <div class="mm-section-label">1. Annual Cash Inflows &amp; Distribution Needs</div>
+        <div class="mm-income-grid" id="mmIncomeGrid"></div>
+
+        <!-- Tax Buckets Row -->
+        <div class="mm-section-label">2. Asset Location Across Tax Buckets</div>
+        <div class="mm-bucket-grid" id="mmBucketGrid"></div>
+
+        <!-- Tax & RMD Guardrails -->
+        <div class="mm-section-label">3. Active RMD, Tax &amp; Estate Guardrails</div>
+        <div class="mm-guardrails" id="mmGuardrails"></div>
+      </div>
+
+      <!-- Interactive Raise-Cash Waterfall & Reconciliation Audit -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">RAISE-CASH WATERFALL &amp; PROCEEDS RECONCILIATION</div>
+            <h3>Tax-Smart Liquidity Plan (Wash-Sale Protected)</h3>
+          </div>
+          <div id="reconBadge" class="recon-pill recon-pass">Variance: $0.00 · PASS</div>
+        </div>
+
+        <div class="waterfall-controls no-print">
+          <div class="wf-input-group">
+            <label for="cashNeedInput">Target Cash Raise ($)</label>
+            <input id="cashNeedInput" type="number" min="0" step="5000" class="num-input" />
+            <input id="cashNeedSlider" type="range" min="0" max="1000000" step="5000" class="range-input" />
+          </div>
+          <div class="wf-toggles">
+            <label class="checkbox-label">
+              <input id="chkBlockWashSale" type="checkbox" checked />
+              Hard-block 30-day wash-sale lots
+            </label>
+            <label class="checkbox-label">
+              <input id="chkPrioritizeRmd" type="checkbox" checked />
+              Satisfy remaining RMD first (if age 73+)
+            </label>
+          </div>
+          <button type="button" class="btn btn-secondary" id="btnStageTradeTicket">Stage Reconciled Ticket to Queue</button>
+        </div>
+
+        <div id="waterfallOutput" class="waterfall-output"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: HUMAN-GATED APPROVAL QUEUE -->
+    <section id="tab-queue" class="tab-panel">
+      <div class="grid-two-wide">
+        <div class="stack">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="eyebrow">HUMAN-IN-THE-LOOP COMPLIANCE GATE</div>
+                <h3>Staged CRM Tasks, Client Drafts &amp; Trade Prep</h3>
+              </div>
+              <div class="queue-counts" id="queueCounts"></div>
+            </div>
+            <p class="muted small-note">Every AI-drafted output remains locked until an advisor explicitly reviews, edits if needed, and approves. Nothing auto-saves to Wealthbox, Outlook, or any custodial OMS.</p>
+            <div id="approvalQueueList" class="queue-list"></div>
+          </div>
+        </div>
+
+        <div class="stack">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="eyebrow">PRE-EXPORT COMPLIANCE ATTESTATION</div>
+                <h3>Books &amp; Records Sign-Off</h3>
+              </div>
+              <span class="tag-neutral">FINRA / SEC</span>
+            </div>
+            <div class="attest-list">
+              <label class="checkbox-label">
+                <input type="checkbox" class="attest-chk" id="chkPii" checked />
+                Confirmed zero client PII sent to external training endpoints (local/enterprise boundary)
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" class="attest-chk" id="chkWash" checked />
+                Verified 30-day wash-sale window and RMD math on staged trade tickets
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" class="attest-chk" id="chkRecon" checked />
+                Confirmed proceeds routing variance equals $0.00 prior to advisor sign-off
+              </label>
+            </div>
+
+            <div class="export-actions">
+              <button type="button" class="btn btn-primary" id="btnDownloadAuditJson">Export Approved Audit &amp; CRM JSON</button>
+              <button type="button" class="btn btn-ghost" id="btnCopyWebhookJson">Copy Wealthbox Payload</button>
+            </div>
+            <div id="exportFeedback" class="export-feedback"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="eyebrow">IMMUTABLE SESSION AUDIT LOG</div>
+                <h3>Operator Decision Trail</h3>
+              </div>
+              <span class="tag-neutral" id="auditCount">0 events</span>
+            </div>
+            <pre id="auditLogView" class="code-box"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRINT-ONLY ONE-PAGE CLIENT SUMMARY -->
+    <section id="printBriefSheet" class="print-only"></section>
+  </main>
+
+  <!-- CSV Import Modal -->
+  <div id="csvModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="csvModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow">BROWSER-LOCAL CUSTODIAN CSV PARSER</div>
+          <h3 id="csvModalTitle">Import Synthetic Custodial Holdings CSV</h3>
+        </div>
+        <button id="btnCloseCsvModal" class="icon-close" type="button" aria-label="Close">×</button>
+      </div>
+      <p class="muted small-note">Parses CSV rows entirely in your browser (zero network upload), validates ticker/value/cost-basis columns, flags ambiguous rows cleanly, and runs Portfolio X-Ray + Fee/Overlap math live.</p>
+
+      <div class="csv-actions-row">
+        <label class="btn btn-secondary file-label">
+          Choose .CSV File
+          <input id="csvFileInput" type="file" accept=".csv,text/csv" hidden />
+        </label>
+        <button id="btnLoadSampleCsv" type="button" class="btn btn-primary">Load Sample Schwab/Fidelity Export (12 rows)</button>
+      </div>
+
+      <textarea id="csvTextarea" class="csv-textarea" rows="8" placeholder="account,custodian,bucket,ticker,name,assetClass,marketValue,costBasis,expenseRatioBps,recentBuyDays&#10;Joint Brokerage,Schwab,Taxable,VTI,Vanguard Total Stock ETF,US Equity,620000,410000,3,999"></textarea>
+
+      <div id="csvValidationBox" class="csv-validation hidden"></div>
+
+      <div class="modal-foot">
+        <button id="btnCancelCsv" type="button" class="btn btn-ghost">Cancel</button>
+        <button id="btnApplyCsv" type="button" class="btn btn-primary">Parse &amp; Run Live X-Ray</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer no-print">
+    <div class="footer-inner">
+      <span>Built by <strong>Cyril Mathew, MBA</strong> · Practice Enablement &amp; WealthTech Operations · Series 7, 63, 65</span>
+      <span>
+        <a href="https://github.com/cmathew654-dot" target="_blank" rel="noopener">GitHub Portfolio</a> ·
+        <a href="https://www.linkedin.com/in/cyrmath" target="_blank" rel="noopener">LinkedIn</a> ·
+        <span>100% Synthetic Demo Data</span>
+      </span>
+    </div>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
