@@ -24,6 +24,15 @@ const state = {
   auditLog: []
 };
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function currentHousehold() {
   return state.households.find(h => h.id === state.selectedId) || state.households[0];
 }
@@ -153,7 +162,7 @@ function renderCopilotTab(hh, analysis, copilot, animateTrace) {
     .join("");
 
   const traceEl = document.getElementById("mcpTraceList");
-  document.getElementById("traceTiming").textContent = `5 tools · ${copilot.totalMs} ms · Read-Only`;
+  document.getElementById("traceTiming").textContent = "5 simulated steps · Browser-Local Prototype · Read-Only";
   traceEl.innerHTML = copilot.trace
     .map((step, i) => {
       const badgeClass =
@@ -162,15 +171,15 @@ function renderCopilotTab(hh, analysis, copilot, animateTrace) {
         <div class="trace-step ${i === 0 ? "open" : ""}" data-trace-idx="${i}">
           <button type="button" class="trace-step-head">
             <div>
-              <div class="trace-tool-name">${i + 1}. ${step.tool}()</div>
-              <div class="trace-summary">${step.summary}</div>
+              <div class="trace-tool-name">${i + 1}. ${escapeHtml(step.tool)}()</div>
+              <div class="trace-summary">${escapeHtml(step.summary)}</div>
             </div>
             <div class="trace-right">
-              <span class="trace-ms">${step.ms} ms</span>
-              <span class="${badgeClass}">${step.status}</span>
+              <span class="trace-ms">SIMULATED</span>
+              <span class="${badgeClass}">${escapeHtml(step.status)}</span>
             </div>
           </button>
-          <pre class="trace-payload">${JSON.stringify(step.payload, null, 2)}</pre>
+          <pre class="trace-payload">${escapeHtml(JSON.stringify(step.payload, null, 2))}</pre>
         </div>
       `;
     })
@@ -322,7 +331,7 @@ function renderXrayTab(hh, model, analysis) {
   const accounts = [...new Set(hh.holdings.map(h => h.account))];
   const accSel = document.getElementById("accountFilter");
   accSel.innerHTML = `<option value="ALL">All Accounts (${hh.holdings.length} lots)</option>` +
-    accounts.map(a => `<option value="${a}" ${state.accountFilter === a ? "selected" : ""}>${a}</option>`).join("");
+    accounts.map(a => `<option value="${escapeHtml(a)}" ${state.accountFilter === a ? "selected" : ""}>${escapeHtml(a)}</option>`).join("");
 
   const filtered = state.accountFilter === "ALL"
     ? hh.holdings
@@ -352,16 +361,16 @@ function renderXrayTab(hh, model, analysis) {
               h.bucket === "Taxable" && h.recentBuyDays <= 30
                 ? `<span class="tag-crimson">30d Wash Lock (${h.recentBuyDays}d ago)</span>`
                 : h.bucket !== "Taxable"
-                  ? `<span class="tag-neutral">${h.bucket} (Tax-Sheltered)</span>`
+                  ? `<span class="tag-neutral">${escapeHtml(h.bucket)} (Tax-Sheltered)</span>`
                   : gl < 0
-                    ? `<span class="tag-emerald">Harvestable Loss (${h.holdingPeriod})</span>`
-                    : `<span class="tag-neutral">Clean (${h.holdingPeriod})</span>`;
+                    ? `<span class="tag-emerald">Harvestable Loss (${escapeHtml(h.holdingPeriod)})</span>`
+                    : `<span class="tag-neutral">Clean (${escapeHtml(h.holdingPeriod)})</span>`;
             return `
               <tr>
-                <td><strong>${h.account}</strong></td>
-                <td>${h.bucket}</td>
-                <td><span class="mono"><strong>${h.ticker}</strong></span><br><span class="muted">${h.name}</span></td>
-                <td>${h.assetClass}</td>
+                <td><strong>${escapeHtml(h.account)}</strong></td>
+                <td>${escapeHtml(h.bucket)}</td>
+                <td><span class="mono"><strong>${escapeHtml(h.ticker)}</strong></span><br><span class="muted">${escapeHtml(h.name)}</span></td>
+                <td>${escapeHtml(h.assetClass)}</td>
                 <td class="num">${fmtUsd(h.marketValue)}</td>
                 <td class="num">${fmtUsd(h.costBasis)}</td>
                 <td class="num ${glClass}">${fmtUsd(gl, true)}</td>
@@ -441,10 +450,16 @@ function renderMoneyMapTab(hh, analysis, waterfall) {
     : `Proceeds Shortfall: ${fmtUsd(waterfall.variance)} · BLOCKED`;
 
   const wfEl = document.getElementById("waterfallOutput");
+  const overrideHtml = !state.blockWashSale
+    ? `<div class="alert-item alert-high" style="margin-bottom:12px;">
+         <div class="alert-top"><span class="alert-title">Wash-Sale Guard Override Active</span><span class="tag-crimson">UNPROTECTED</span></div>
+         <div class="alert-desc">30-day wash-sale hard block is switched OFF. Loss lots purchased within 30 days remain eligible for tax-loss harvesting and require manual compliance review.</div>
+       </div>`
+    : "";
   const blockedHtml = waterfall.blockedLots.length
     ? `<div class="alert-item alert-high" style="margin-bottom:12px;">
          <div class="alert-top"><span class="alert-title">Wash-Sale Guardrail Activated (${waterfall.blockedLots.length} lot bypassed)</span><span class="tag-crimson">HARD BLOCK</span></div>
-         <div class="alert-desc">${waterfall.blockedLots.map(b => `<strong>${b.ticker}</strong> (${b.account}): ${b.reason}`).join(" · ")}</div>
+         <div class="alert-desc">${waterfall.blockedLots.map(b => `<strong>${escapeHtml(b.ticker)}</strong> (${escapeHtml(b.account)}): ${escapeHtml(b.reason)}`).join(" · ")}</div>
        </div>`
     : "";
 
@@ -455,6 +470,7 @@ function renderMoneyMapTab(hh, analysis, waterfall) {
       <div class="mini-stat"><div class="mini-stat-label">Reconciliation Variance</div><div class="mini-stat-val ${waterfall.passed ? "gain-pos" : "gain-neg"}">${fmtUsd(waterfall.variance)}</div></div>
       <div class="mini-stat"><div class="mini-stat-label">Est. Fed LTCG Tax Drag</div><div class="mini-stat-val">${fmtUsd(waterfall.estimatedTaxDrag)}</div></div>
     </div>
+    ${overrideHtml}
     ${blockedHtml}
     ${waterfall.steps.length === 0
       ? `<p class="muted">Set a target cash raise above $0 to model the tax-smart funding waterfall.</p>`
@@ -475,13 +491,13 @@ function renderMoneyMapTab(hh, analysis, waterfall) {
               ${waterfall.steps
                 .map(s => `
                   <tr>
-                    <td><strong>${s.priority}</strong></td>
-                    <td>${s.account}</td>
-                    <td class="mono"><strong>${s.ticker}</strong></td>
-                    <td>${s.bucket}</td>
+                    <td><strong>${escapeHtml(s.priority)}</strong></td>
+                    <td>${escapeHtml(s.account)}</td>
+                    <td class="mono"><strong>${escapeHtml(s.ticker)}</strong></td>
+                    <td>${escapeHtml(s.bucket)}</td>
                     <td class="num"><strong>${fmtUsd(s.amount)}</strong></td>
-                    <td>${s.taxImpact}</td>
-                    <td><span class="${s.washStatus.startsWith("WARNING") ? "tag-crimson" : "tag-emerald"}">${s.washStatus}</span></td>
+                    <td>${escapeHtml(s.taxImpact)}</td>
+                    <td><span class="${s.washStatus.startsWith("WARNING") ? "tag-crimson" : "tag-emerald"}">${escapeHtml(s.washStatus)}</span></td>
                   </tr>
                 `)
                 .join("")}
@@ -513,17 +529,17 @@ function renderQueueTab(hh, queue) {
         <div class="queue-item status-${item.status}" data-qid="${item.id}">
           <div class="queue-item-head">
             <div>
-              <span class="tag-neutral" style="margin-right:6px;">${item.type}</span>
-              <span class="queue-item-title">${item.title}</span>
+              <span class="tag-neutral" style="margin-right:6px;">${escapeHtml(item.type)}</span>
+              <span class="queue-item-title">${escapeHtml(item.title)}</span>
             </div>
             <span class="${badgeCls}">${statusText}</span>
           </div>
-          <textarea class="queue-edit-box" rows="5" data-edit-id="${item.id}">${item.body}</textarea>
+          <textarea class="queue-edit-box" rows="5" data-edit-id="${escapeHtml(item.id)}">${escapeHtml(item.body)}</textarea>
           <div class="queue-item-foot">
-            <span class="queue-meta">${item.target} · ${item.guardrail}</span>
+            <span class="queue-meta">${escapeHtml(item.target)} · ${escapeHtml(item.guardrail)}</span>
             <div class="queue-actions">
-              <button type="button" class="btn btn-sm btn-reject" data-action="reject" data-id="${item.id}">Reject</button>
-              <button type="button" class="btn btn-sm btn-approve" data-action="approve" data-id="${item.id}">Approve Action</button>
+              <button type="button" class="btn btn-sm btn-reject" data-action="reject" data-id="${escapeHtml(item.id)}">Reject</button>
+              <button type="button" class="btn btn-sm btn-approve" data-action="approve" data-id="${escapeHtml(item.id)}" ${item.blocked ? "disabled title='Blocked: resolve proceeds shortfall first'" : ""}>Approve Action</button>
             </div>
           </div>
         </div>
@@ -545,6 +561,13 @@ function renderQueueTab(hh, queue) {
     btn.addEventListener("click", () => {
       const item = queue.find(q => q.id === btn.dataset.id);
       if (!item) return;
+      if (btn.dataset.action === "approve" && item.blocked) {
+        logEvent("APPROVAL_BLOCKED", `${item.type}: proceeds reconciliation shortfall (${fmtUsd(item.waterfallVariance || 0)})`);
+        const fb = document.getElementById("exportFeedback");
+        fb.style.color = "#b91c1c";
+        fb.textContent = "Cannot approve a blocked ticket with an un-reconciled proceeds shortfall.";
+        return;
+      }
       item.status = btn.dataset.action === "approve" ? "approved" : "rejected";
       logEvent(
         item.status === "approved" ? "ADVISOR_APPROVED" : "ADVISOR_REJECTED",
@@ -599,18 +622,36 @@ function renderPrintSheet(hh, analysis, waterfall, copilot) {
 
 function buildApprovedPayload() {
   const hh = currentHousehold();
+  const model = currentTargetModel(hh);
+  const analysis = analyzePortfolio(hh, model);
+  const liveWaterfall = buildRaiseCashWaterfall(hh, analysis, state.cashNeed, {
+    blockWashSale: state.blockWashSale,
+    prioritizeRmd: state.prioritizeRmd
+  });
   const queue = state.queuesByHousehold[hh.id] || [];
-  const approved = queue.filter(q => q.status === "approved");
+  const approved = queue.filter(q => q.status === "approved" && !q.blocked);
+  const approvedBlocked = queue.filter(q => q.status === "approved" && q.blocked);
+  const piiChecked = document.getElementById("chkPii").checked;
+  const washChecked = document.getElementById("chkWash").checked;
+  const reconChecked = document.getElementById("chkRecon").checked;
+  const derivedReconciled = liveWaterfall.passed && liveWaterfall.variance === 0;
   return {
     schema: "advisorprep.wealthbox.handoff.v1",
     exported_at: new Date().toISOString(),
     environment: "SYNTHETIC_DEMO_BROWSER_LOCAL",
     household: hh.name,
-    attestations: {
-      zero_external_pii: document.getElementById("chkPii").checked,
-      wash_sale_verified: document.getElementById("chkWash").checked,
-      proceeds_reconciled_zero_variance: document.getElementById("chkRecon").checked
+    computed_checks: {
+      proceeds_reconciled_zero_variance: derivedReconciled,
+      waterfall_variance_usd: liveWaterfall.variance,
+      wash_sale_guard_enabled: state.blockWashSale
     },
+    operator_confirmations: {
+      no_real_client_pii: piiChecked,
+      wash_sale_and_rmd_reviewed: washChecked,
+      variance_reviewed: reconChecked
+    },
+    all_confirmations_checked: piiChecked && washChecked && reconChecked,
+    approved_blocked_count: approvedBlocked.length,
     approved_actions: approved.map(a => ({
       type: a.type,
       target: a.target,
@@ -634,6 +675,10 @@ function bindEvents() {
     state.modelKey = "household";
     const hh = currentHousehold();
     state.cashNeed = hh.defaultCashNeed;
+    document.getElementById("chkPii").checked = false;
+    document.getElementById("chkWash").checked = false;
+    document.getElementById("chkRecon").checked = false;
+    document.getElementById("exportFeedback").textContent = "";
     logEvent("HOUSEHOLD_LOADED", `${hh.name} (${hh.holdings.length} lots)`);
     renderAll(true);
   });
@@ -706,20 +751,37 @@ function bindEvents() {
         .map((s, idx) => `${idx + 1}. [${s.priority}] ${s.account} — Raise ${fmtUsd(s.amount)} from ${s.ticker} | ${s.taxImpact} | ${s.washStatus}`)
         .join("\n") + `\n\nRECONCILIATION CHECK: Target ${fmtUsd(wf.targetCash)} == Staged ${fmtUsd(wf.raisedTotal)} (Variance ${fmtUsd(wf.variance)} · ${wf.passed ? "PASS" : "BLOCKED"})`;
       tradeItem.status = "pending";
-      tradeItem.guardrail = wf.passed ? "Reconciled ($0.00 variance) · Manual OMS entry" : "BLOCKED: Proceeds mismatch";
+      tradeItem.blocked = !wf.passed;
+      tradeItem.waterfallVariance = wf.variance;
+      tradeItem.washOverrideUsed = Boolean(wf.washOverrideUsed);
+      tradeItem.guardrail = wf.passed ? "Reconciled ($0.00 variance) · Manual OMS entry" : "BLOCKED: Proceeds shortfall";
     }
     logEvent("TRADE_TICKET_STAGED", `Updated raise-cash ticket to ${fmtUsd(wf.targetCash)} (variance ${fmtUsd(wf.variance)})`);
     renderAll(false);
     switchTab("queue");
   });
 
+  function validateExportReady(payload) {
+    if (payload.approved_blocked_count > 0) {
+      return "Blocked trade ticket cannot be exported while proceeds variance is non-zero.";
+    }
+    if (payload.approved_actions.length === 0) {
+      return "Approve at least one non-blocked item on the left before exporting.";
+    }
+    if (!payload.all_confirmations_checked) {
+      return "Check all three review confirmation boxes above before exporting.";
+    }
+    return null;
+  }
+
   // Export & Copy Audit JSON
   document.getElementById("btnDownloadAuditJson").addEventListener("click", () => {
     const payload = buildApprovedPayload();
     const fb = document.getElementById("exportFeedback");
-    if (payload.approved_actions.length === 0) {
+    const err = validateExportReady(payload);
+    if (err) {
       fb.style.color = "#b45309";
-      fb.textContent = "Approve at least one staged item on the left before exporting.";
+      fb.textContent = err;
       return;
     }
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -730,17 +792,23 @@ function bindEvents() {
     a.click();
     URL.revokeObjectURL(url);
     fb.style.color = "#047857";
-    fb.textContent = `Exported ${payload.approved_actions.length} approved action(s) + audit trail JSON.`;
+    fb.textContent = `Exported ${payload.approved_actions.length} approved action(s) + review log JSON.`;
     logEvent("AUDIT_JSON_EXPORTED", `${payload.approved_actions.length} approved action(s)`);
   });
 
   document.getElementById("btnCopyWebhookJson").addEventListener("click", async () => {
     const payload = buildApprovedPayload();
     const fb = document.getElementById("exportFeedback");
+    const err = validateExportReady(payload);
+    if (err) {
+      fb.style.color = "#b45309";
+      fb.textContent = err;
+      return;
+    }
     try {
       await navigator.clipboard.writeText(JSON.stringify(payload, null, 2));
       fb.style.color = "#047857";
-      fb.textContent = `Copied Wealthbox handoff JSON (${payload.approved_actions.length} approved action(s)) to clipboard.`;
+      fb.textContent = `Copied review JSON (${payload.approved_actions.length} approved action(s)) to clipboard.`;
     } catch {
       fb.style.color = "#0f2942";
       fb.textContent = "Clipboard blocked by browser permissions — use Export JSON button instead.";

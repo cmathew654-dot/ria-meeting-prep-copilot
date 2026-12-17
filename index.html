@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AdvisorPrep — RIA AI Meeting-Prep &amp; Compliance Copilot</title>
+  <title>AdvisorPrep — Browser-Local JavaScript Prototype (Simulated MCP)</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%230f2942'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='Arial,sans-serif' font-weight='700' font-size='14'%3EAP%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -37,7 +37,7 @@
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">AP</div>
         <div>
-          <div class="brand-title">AdvisorPrep <span class="brand-tag">RIA MCP Copilot</span></div>
+          <div class="brand-title">AdvisorPrep <span class="brand-tag">JS Prototype · Simulated MCP</span></div>
           <div class="brand-sub">Pre-meeting brief · Portfolio X-Ray · Raise-cash reconciliation · Human-gated CRM actions</div>
         </div>
       </div>
@@ -77,13 +77,13 @@
       <div class="copilot-prompt-card no-print">
         <div class="prompt-header">
           <div>
-            <h2>Ask AdvisorPrep Copilot</h2>
-            <p class="muted">Orchestrates local MCP tool connectors across mock Wealthbox CRM notes, Schwab/Fidelity custodial lots, and RIA compliance guardrails.</p>
+            <h2>Preview Meeting-Prep Brief</h2>
+            <p class="muted">Simulates a local MCP tool pipeline across sample Wealthbox CRM notes, Schwab/Fidelity lots, and cash-raise guardrails.</p>
           </div>
           <div class="connector-pills">
-            <span class="conn-pill conn-ok">MCP: wealthbox-crm</span>
-            <span class="conn-pill conn-ok">MCP: custodian-lots</span>
-            <span class="conn-pill conn-ok">MCP: compliance-rules</span>
+            <span class="conn-pill conn-ok">Simulated: wealthbox-crm</span>
+            <span class="conn-pill conn-ok">Simulated: custodian-lots</span>
+            <span class="conn-pill conn-ok">Local: guardrail-rules</span>
           </div>
         </div>
 
@@ -137,8 +137,8 @@
           <div class="card">
             <div class="card-head">
               <div>
-                <div class="eyebrow">DETERMINISTIC MCP TOOL TRACE</div>
-                <h3>Tool Calls &amp; Guardrail Checks</h3>
+                <div class="eyebrow">SIMULATED MCP TOOL TRACE (BROWSER-LOCAL)</div>
+                <h3>Simulated Calls &amp; Guardrail Math</h3>
               </div>
               <div class="trace-meta" id="traceTiming">Ready</div>
             </div>
@@ -304,7 +304,7 @@
               </div>
               <div class="queue-counts" id="queueCounts"></div>
             </div>
-            <p class="muted small-note">Every AI-drafted output remains locked until an advisor explicitly reviews, edits if needed, and approves. Nothing auto-saves to Wealthbox, Outlook, or any custodial OMS.</p>
+            <p class="muted small-note">Every simulated prototype output remains locked until the reviewer inspects, edits if needed, and approves. Nothing auto-saves to Wealthbox, Outlook, or any custodial OMS.</p>
             <div id="approvalQueueList" class="queue-list"></div>
           </div>
         </div>
@@ -313,23 +313,23 @@
           <div class="card">
             <div class="card-head">
               <div>
-                <div class="eyebrow">PRE-EXPORT COMPLIANCE ATTESTATION</div>
-                <h3>Books &amp; Records Sign-Off</h3>
+                <div class="eyebrow">PRE-EXPORT REVIEW SIGN-OFF</div>
+                <h3>Review &amp; Reconciliation Check</h3>
               </div>
-              <span class="tag-neutral">FINRA / SEC</span>
+              <span class="tag-neutral">Review Log</span>
             </div>
             <div class="attest-list">
               <label class="checkbox-label">
-                <input type="checkbox" class="attest-chk" id="chkPii" checked />
-                Confirmed zero client PII sent to external training endpoints (local/enterprise boundary)
+                <input type="checkbox" class="attest-chk" id="chkPii" />
+                Confirmed no real client PII is loaded in this synthetic session
               </label>
               <label class="checkbox-label">
-                <input type="checkbox" class="attest-chk" id="chkWash" checked />
-                Verified 30-day wash-sale window and RMD math on staged trade tickets
+                <input type="checkbox" class="attest-chk" id="chkWash" />
+                Reviewed 30-day wash-sale flags and RMD math on staged trade tickets
               </label>
               <label class="checkbox-label">
-                <input type="checkbox" class="attest-chk" id="chkRecon" checked />
-                Confirmed proceeds routing variance equals $0.00 prior to advisor sign-off
+                <input type="checkbox" class="attest-chk" id="chkRecon" />
+                Reviewed proceeds variance and shortfalls prior to exporting log JSON
               </label>
             </div>
 

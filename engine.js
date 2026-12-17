@@ -199,7 +199,7 @@ export function analyzePortfolio(household, targetModel) {
   };
 }
 
-// Tax-smart Raise-Cash Waterfall with explicit $0.00 proceeds reconciliation check
+// Tax-smart Raise-Cash Waterfall capped strictly at remaining per-lot cash/positions
 export function buildRaiseCashWaterfall(household, analysis, targetCash, opts = { blockWashSale: true, prioritizeRmd: true }) {
   const steps = [];
   let remaining = Math.max(0, Math.round(targetCash));
@@ -211,24 +211,44 @@ export function buildRaiseCashWaterfall(household, analysis, targetCash, opts = 
       raisedTotal: 0,
       variance: 0,
       passed: true,
+      washOverrideUsed: false,
       estimatedTaxDrag: 0,
       blockedLots: [],
       steps: []
     };
   }
 
+  const lotRemaining = new Map(
+    household.holdings.map(h => [h.id, Math.max(0, Number(h.marketValue) || 0)])
+  );
+  const washSaleTickers = new Set(
+    household.holdings
+      .filter(h => h.bucket === "Taxable" && h.recentBuyDays <= 30)
+      .map(h => String(h.ticker || "").toUpperCase())
+  );
+  const takeFromLot = (lot, cap) => {
+    const avail = lotRemaining.get(lot.id) ?? 0;
+    const pull = Math.min(remaining, avail, Math.max(0, cap));
+    if (pull > 0) {
+      lotRemaining.set(lot.id, avail - pull);
+      remaining -= pull;
+    }
+    return pull;
+  };
+
   const blockedLots = [];
+  let washOverrideUsed = false;
 
   // Step 1: Satisfy remaining RMD first if enabled (mandatory IRS draw anyway)
   if (opts.prioritizeRmd && analysis.rmdRemaining > 0 && remaining > 0) {
     const iraLots = household.holdings
       .filter(h => h.bucket === "Tax-Deferred")
       .sort((a, b) => b.expenseRatioBps - a.expenseRatioBps);
-    const rmdNeed = Math.min(remaining, analysis.rmdRemaining);
-    let rmdLeft = rmdNeed;
+    let rmdLeft = Math.min(remaining, analysis.rmdRemaining);
     for (const lot of iraLots) {
-      if (rmdLeft <= 0) break;
-      const pull = Math.min(rmdLeft, lot.marketValue);
+      if (rmdLeft <= 0 || remaining <= 0) break;
+      const pull = takeFromLot(lot, rmdLeft);
+      if (pull <= 0) continue;
       steps.push({
         priority: "1 · Mandatory RMD First",
         account: lot.account,
@@ -239,7 +259,6 @@ export function buildRaiseCashWaterfall(household, analysis, targetCash, opts = 
         washStatus: "N/A (IRA)"
       });
       rmdLeft -= pull;
-      remaining -= pull;
     }
   }
 
@@ -248,9 +267,11 @@ export function buildRaiseCashWaterfall(household, analysis, targetCash, opts = 
     const cashLots = household.holdings.filter(h => h.bucket === "Taxable" && h.assetClass === "Cash & Sweep");
     for (const lot of cashLots) {
       if (remaining <= 0) break;
-      const available = Math.max(0, lot.marketValue - 15000);
-      if (available <= 0) continue;
-      const pull = Math.min(remaining, available);
+      const avail = lotRemaining.get(lot.id) ?? 0;
+      const sweepable = Math.max(0, avail - 15000);
+      if (sweepable <= 0) continue;
+      const pull = takeFromLot(lot, sweepable);
+      if (pull <= 0) continue;
       steps.push({
         priority: "2 · Idle Cash Sweep",
         account: lot.account,
@@ -260,11 +281,10 @@ export function buildRaiseCashWaterfall(household, analysis, targetCash, opts = 
         taxImpact: "$0 realized gain (keeps $15K cash buffer)",
         washStatus: "Clean"
       });
-      remaining -= pull;
     }
   }
 
-  // Step 3: Taxable Loss Lots (harvest losses while raising cash — HARD-BLOCK wash-sale lots!)
+  // Step 3: Taxable Loss Lots (consistent ticker-level 30-day wash-sale scope)
   if (remaining > 0) {
     const lossLots = household.holdings
       .filter(h => h.bucket === "Taxable" && h.assetClass !== "Cash & Sweep" && h.marketValue < h.costBasis)
@@ -272,17 +292,23 @@ export function buildRaiseCashWaterfall(household, analysis, targetCash, opts = 
 
     for (const lot of lossLots) {
       if (remaining <= 0) break;
-      const isWashRisk = lot.recentBuyDays <= 30;
+      const isWashRisk =
+        lot.recentBuyDays <= 30 || washSaleTickers.has(String(lot.ticker || "").toUpperCase());
       if (opts.blockWashSale && isWashRisk) {
         blockedLots.push({
           ticker: lot.ticker,
           account: lot.account,
-          reason: `Blocked: purchase/DRIP ${lot.recentBuyDays}d ago (< 30d wash-sale window)`
+          reason:
+            lot.recentBuyDays <= 30
+              ? `Blocked: purchase/DRIP ${lot.recentBuyDays}d ago (< 30d wash-sale window)`
+              : `Blocked: sibling taxable ${lot.ticker} buy within 30d wash-sale window`
         });
         continue;
       }
-      const pull = Math.min(remaining, lot.marketValue);
-      const lossHarvested = Math.round(((lot.marketValue - lot.costBasis) / lot.marketValue) * pull);
+      const pull = takeFromLot(lot, lotRemaining.get(lot.id) ?? 0);
+      if (pull <= 0) continue;
+      const lossHarvested = lot.marketValue > 0 ? Math.round(((lot.marketValue - lot.costBasis) / lot.marketValue) * pull) : 0;
+      if (isWashRisk) washOverrideUsed = true;
       steps.push({
         priority: "3 · Tax-Loss Harvest",
         account: lot.account,
@@ -290,9 +316,8 @@ export function buildRaiseCashWaterfall(household, analysis, targetCash, opts = 
         bucket: lot.bucket,
         amount: pull,
         taxImpact: `Harvests ${fmtUsd(lossHarvested)} capital loss (tax offset)`,
-        washStatus: isWashRisk ? "WARNING: Override active" : "Wash-Sale Clean"
+        washStatus: isWashRisk ? "WARNING: Wash-sale guard OFF (override)" : "Wash-Sale Clean"
       });
-      remaining -= pull;
     }
   }
 
@@ -304,9 +329,9 @@ export function buildRaiseCashWaterfall(household, analysis, targetCash, opts = 
 
     for (const lot of ltGainLots) {
       if (remaining <= 0) break;
-      const pull = Math.min(remaining, Math.round(lot.marketValue * 0.5));
+      const pull = takeFromLot(lot, Math.round(lot.marketValue * 0.5));
       if (pull <= 0) continue;
-      const gainRatio = (lot.marketValue - lot.costBasis) / lot.marketValue;
+      const gainRatio = lot.marketValue > 0 ? (lot.marketValue - lot.costBasis) / lot.marketValue : 0;
       const realizedGain = Math.round(pull * gainRatio);
       const estTax = Math.round(realizedGain * 0.238);
       estimatedTaxDrag += estTax;
@@ -319,16 +344,16 @@ export function buildRaiseCashWaterfall(household, analysis, targetCash, opts = 
         taxImpact: `Est. LT gain ${fmtUsd(realizedGain)} (~${fmtUsd(estTax)} fed LTCG)`,
         washStatus: lot.recentBuyDays <= 30 ? "Gain lot (no wash-sale disallowance)" : "Clean"
       });
-      remaining -= pull;
     }
   }
 
-  // Step 5: Remaining reserve cash buffer if still short
+  // Step 5: Remaining reserve cash buffer strictly capped at actual remaining lot cash
   if (remaining > 0) {
     const cashLots = household.holdings.filter(h => h.bucket === "Taxable" && h.assetClass === "Cash & Sweep");
     for (const lot of cashLots) {
       if (remaining <= 0) break;
-      const pull = Math.min(remaining, 15000);
+      const pull = takeFromLot(lot, Math.min(15000, lotRemaining.get(lot.id) ?? 0));
+      if (pull <= 0) continue;
       steps.push({
         priority: "5 · Cash Buffer Draw",
         account: lot.account,
@@ -338,25 +363,25 @@ export function buildRaiseCashWaterfall(household, analysis, targetCash, opts = 
         taxImpact: "$0 gain (draws remaining sweep reserve)",
         washStatus: "Clean"
       });
-      remaining -= pull;
     }
   }
 
   const raisedTotal = steps.reduce((s, st) => s + st.amount, 0);
-  const variance = targetCash - raisedTotal;
+  const variance = Math.max(0, Math.round(targetCash) - raisedTotal);
 
   return {
-    targetCash,
+    targetCash: Math.round(targetCash),
     raisedTotal,
     variance,
     passed: variance === 0,
+    washOverrideUsed,
     estimatedTaxDrag,
     blockedLots,
     steps
   };
 }
 
-// Build Deterministic MCP Tool-Call Execution Trace + Synthesized Brief
+// Build Simulated MCP Tool-Call Execution Trace + Synthesized Brief
 export function runMcpCopilot(household, analysis, waterfall, promptText) {
   const lower = (promptText || "").toLowerCase();
   const focus =
@@ -373,11 +398,13 @@ export function runMcpCopilot(household, analysis, waterfall, promptText) {
   const trace = [
     {
       tool: "wealthbox.get_household_context",
-      ms: 118,
-      status: "OK",
-      summary: `Fetched ${household.crmNotes.length} recent notes, CPA/attorney contacts & open loops`,
+      mode: "SIMULATED",
+      simulated: true,
+      status: "SIMULATED",
+      summary: `Loaded ${household.crmNotes.length} sample CRM notes & CPA/attorney contacts (client-side fixture)`,
       payload: {
-        connector: "wealthbox-crm (read-only)",
+        mode: "SIMULATED_CLIENT_FIXTURE",
+        connector: "wealthbox-crm (mock)",
         household_id: household.id,
         notes_returned: household.crmNotes.length,
         cpa: household.estateCompliance.cpaContact,
@@ -387,10 +414,12 @@ export function runMcpCopilot(household, analysis, waterfall, promptText) {
     },
     {
       tool: "custodian.aggregate_holdings",
-      ms: 164,
-      status: "OK",
-      summary: `Aggregated ${household.holdings.length} tax lots across ${household.custodians.join(" + ")} (${fmtUsd(analysis.totalAum)})`,
+      mode: "SIMULATED",
+      simulated: true,
+      status: "SIMULATED",
+      summary: `Aggregated ${household.holdings.length} synthetic tax lots across ${household.custodians.join(" + ")} (${fmtUsd(analysis.totalAum)})`,
       payload: {
+        mode: "SIMULATED_CLIENT_FIXTURE",
         custodians: household.custodians,
         lots_count: household.holdings.length,
         total_aum_usd: analysis.totalAum,
@@ -400,10 +429,12 @@ export function runMcpCopilot(household, analysis, waterfall, promptText) {
     },
     {
       tool: "analytics.run_portfolio_xray",
-      ms: 92,
+      mode: "SIMULATED",
+      simulated: true,
       status: "OK",
-      summary: `Top look-through: ${analysis.overlapRows[0]?.ticker || "N/A"} (${fmtPct(analysis.overlapRows[0]?.pctOfAum || 0)}); ${fmtUsd(analysis.totalFeeSavings)}/yr fee savings`,
+      summary: `Computed look-through: ${analysis.overlapRows[0]?.ticker || "N/A"} (${fmtPct(analysis.overlapRows[0]?.pctOfAum || 0)}); ${fmtUsd(analysis.totalFeeSavings)}/yr fee savings`,
       payload: {
+        mode: "CLIENT_SIDE_CALCULATION",
         top_lookthrough: analysis.overlapRows.slice(0, 3).map(r => ({
           ticker: r.ticker,
           usd: Math.round(r.totalUsd),
@@ -415,39 +446,46 @@ export function runMcpCopilot(household, analysis, waterfall, promptText) {
     },
     {
       tool: "compliance.check_guardrails",
-      ms: 74,
-      status: analysis.alerts.some(a => a.severity === "high") ? "FLAGGED" : "CLEAN",
-      summary: `${analysis.alerts.length} guardrail check(s) surfaced · Wash-sale lock: ${analysis.washSaleLots.length} lot(s) · RMD rem: ${fmtUsd(analysis.rmdRemaining)}`,
+      mode: "SIMULATED",
+      simulated: true,
+      status: !waterfall.passed || analysis.alerts.some(a => a.severity === "high") ? "FLAGGED" : "CLEAN",
+      summary: `${analysis.alerts.length} guardrail alert(s) · Wash-sale lock: ${analysis.washSaleLots.length} lot(s) · Reconciliation: ${waterfall.passed ? "$0 variance" : `${fmtUsd(waterfall.variance)} shortfall`}`,
       payload: {
+        mode: "CLIENT_SIDE_CALCULATION",
         rmd_remaining_usd: analysis.rmdRemaining,
         wash_sale_30d_lots: analysis.washSaleLots.map(l => ({ ticker: l.ticker, days_since_buy: l.recentBuyDays })),
         beneficiary_status: household.estateCompliance.beneficiariesVerified,
         form_adv_status: household.estateCompliance.advDelivered,
-        proceeds_reconciliation_variance: waterfall.variance
+        proceeds_reconciliation_variance: waterfall.variance,
+        reconciliation_passed: waterfall.passed
       }
     },
     {
       tool: "actions.stage_human_gated_queue",
-      ms: 61,
+      mode: "SIMULATED",
+      simulated: true,
       status: "STAGED",
-      summary: `Prepared Wealthbox tasks, CPA/client email draft & trade prep — locked pending advisor sign-off`,
+      summary: "Prepared sample CRM tasks, draft note & trade prep — locked pending reviewer confirmation",
       payload: {
+        mode: "SIMULATED_LOCAL_QUEUE",
         auto_save: false,
         auto_send_email: false,
         auto_place_trade: false,
         queued_items: 3,
-        compliance_mode: "HUMAN_ATTESTATION_REQUIRED"
+        compliance_mode: "MANUAL_REVIEW_REQUIRED"
       }
     }
   ];
-
-  const totalMs = trace.reduce((s, t) => s + t.ms, 0);
 
   const talkingPoints = [];
   if (analysis.rmdRemaining > 0) {
     talkingPoints.push(`<strong>Close out ${fmtUsd(analysis.rmdRemaining)} remaining 2026 RMD before ${household.rmd.deadline}:</strong> Pull from high-ER IRA mutual funds first (or route via QCD if charitably inclined) to hit two goals in one ticket.`);
   }
-  talkingPoints.push(`<strong>Cash-raise plan (${fmtUsd(waterfall.targetCash)} · ${household.cashNeedReason}):</strong> Staged across ${waterfall.steps.length} clean source(s) with <strong>${fmtUsd(waterfall.variance)} reconciliation variance</strong>${waterfall.blockedLots.length ? ` — automatically bypassed ${waterfall.blockedLots.length} 30-day wash-sale lot(s)` : ""}.`);
+  talkingPoints.push(
+    waterfall.passed
+      ? `<strong>Cash-raise plan (${fmtUsd(waterfall.targetCash)} · ${household.cashNeedReason}):</strong> Staged across ${waterfall.steps.length} source(s) with <strong>${fmtUsd(waterfall.variance)} reconciliation variance</strong>${waterfall.blockedLots.length ? ` — bypassed ${waterfall.blockedLots.length} 30-day wash-sale lot(s)` : ""}.`
+      : `<strong>Cash-raise shortfall (${fmtUsd(waterfall.targetCash)} · ${household.cashNeedReason}):</strong> Only ${fmtUsd(waterfall.raisedTotal)} available from permitted lots (<strong>${fmtUsd(waterfall.variance)} shortfall</strong>; ticket blocked).`
+  );
   if (analysis.totalFeeSavings >= 1000) {
     const iraSwaps = analysis.feeSwaps.filter(f => f.isTaxFreeSwap);
     talkingPoints.push(`<strong>Cut ${fmtUsd(analysis.totalFeeSavings)}/yr in legacy fund fees:</strong> ${iraSwaps.length} of ${analysis.feeSwaps.length} high-fee fund(s) sit in tax-advantaged IRA sleeves and can swap to low-cost ETFs with zero capital-gains hit.`);
@@ -457,13 +495,15 @@ export function runMcpCopilot(household, analysis, waterfall, promptText) {
   }
 
   const focusLead = {
-    full: `Pre-meeting brief compiled for ${household.name} (${household.meetingTime}) across ${household.custodians.join(" + ")} and Wealthbox CRM. Zero actions written automatically.`,
-    cash: `Cash-raise & wash-sale verification complete for ${fmtUsd(waterfall.targetCash)}. Proceeds math reconciles to ${fmtUsd(waterfall.variance)} variance with ${waterfall.blockedLots.length} wash-sale lot(s) protected.`,
+    full: `Pre-meeting brief compiled from synthetic fixtures for ${household.name} (${household.meetingTime}) across ${household.custodians.join(" + ")}. Zero external CRM writes.`,
+    cash: waterfall.passed
+      ? `Cash-raise check complete for ${fmtUsd(waterfall.targetCash)}. Proceeds math reconciles to ${fmtUsd(waterfall.variance)} variance with ${waterfall.blockedLots.length} wash-sale lot(s) protected.`
+      : `Cash-raise check flagged a ${fmtUsd(waterfall.variance)} shortfall on the ${fmtUsd(waterfall.targetCash)} target. Ticket stays blocked until funded.`,
     xray: `Portfolio X-Ray complete: weighted ER is ${fmtBps(analysis.weightedBps)} (${fmtUsd(analysis.annualFundFees)}/yr) with ${fmtUsd(analysis.totalFeeSavings)}/yr in identified swap savings.`,
-    crm: `Extracted ${household.crmNotes.length} Wealthbox CRM loops and drafted compliant follow-up tasks + external CPA/attorney outreach in the locked approval queue.`
+    crm: `Extracted ${household.crmNotes.length} sample CRM loops and staged draft follow-up tasks + CPA/attorney outreach in the review queue.`
   }[focus];
 
-  return { trace, totalMs, focusLead, talkingPoints };
+  return { trace, focusLead, talkingPoints };
 }
 
 // Generate initial human-gated approval queue items for a household
@@ -504,13 +544,46 @@ export function buildInitialQueue(household, analysis, waterfall) {
         .map((s, idx) => `${idx + 1}. [${s.priority}] ${s.account} — Raise ${fmtUsd(s.amount)} from ${s.ticker} | ${s.taxImpact} | ${s.washStatus}`)
         .join("\n") + `\n\nRECONCILIATION CHECK: Target ${fmtUsd(waterfall.targetCash)} == Staged ${fmtUsd(waterfall.raisedTotal)} (Variance ${fmtUsd(waterfall.variance)} · ${waterfall.passed ? "PASS" : "BLOCKED"})`,
       status: "pending",
+      blocked: !waterfall.passed,
+      waterfallVariance: waterfall.variance,
+      washOverrideUsed: Boolean(waterfall.washOverrideUsed),
       guardrail: waterfall.passed ? "Reconciled ($0.00 variance) · Manual OMS entry" : "BLOCKED: Proceeds mismatch"
     }
   ];
   return items;
 }
 
-// Browser-local CSV Parser with explicit ambiguous-row validation
+export function parseCsvLine(line) {
+  const fields = [];
+  let cur = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (line[i + 1] === '"') {
+          cur += '"';
+          i += 1;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        cur += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ",") {
+      fields.push(cur.trim());
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  fields.push(cur.trim());
+  return fields;
+}
+
+// Browser-local CSV Parser with explicit quoted-field & ambiguous-row validation
 export function parseCustodianCsv(rawText) {
   const lines = rawText
     .split(/\r?\n/)
@@ -521,7 +594,7 @@ export function parseCustodianCsv(rawText) {
     return { ok: false, error: "CSV must include a header row and at least one holding row." };
   }
 
-  const headers = lines[0].split(",").map(h => h.trim().toLowerCase());
+  const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
   const idx = name => headers.indexOf(name.toLowerCase());
 
   const req = ["ticker", "marketvalue"];
@@ -535,7 +608,7 @@ export function parseCustodianCsv(rawText) {
   const warnings = [];
 
   for (let i = 1; i < lines.length; i++) {
-    const cols = lines[i].split(",").map(c => c.trim());
+    const cols = parseCsvLine(lines[i]);
     const ticker = (cols[idx("ticker")] || "").toUpperCase();
     const mv = parseFloat((cols[idx("marketvalue")] || "").replace(/[$,]/g, ""));
     if (!ticker || Number.isNaN(mv) || mv <= 0) {
