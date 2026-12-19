@@ -400,7 +400,7 @@ export function runMcpCopilot(household, analysis, waterfall, promptText) {
       tool: "wealthbox.get_household_context",
       mode: "SIMULATED",
       simulated: true,
-      status: "SIMULATED",
+      status: "OK",
       summary: `Loaded ${household.crmNotes.length} sample CRM notes & CPA/attorney contacts (client-side fixture)`,
       payload: {
         mode: "SIMULATED_CLIENT_FIXTURE",
@@ -416,7 +416,7 @@ export function runMcpCopilot(household, analysis, waterfall, promptText) {
       tool: "custodian.aggregate_holdings",
       mode: "SIMULATED",
       simulated: true,
-      status: "SIMULATED",
+      status: "OK",
       summary: `Aggregated ${household.holdings.length} synthetic tax lots across ${household.custodians.join(" + ")} (${fmtUsd(analysis.totalAum)})`,
       payload: {
         mode: "SIMULATED_CLIENT_FIXTURE",

@@ -137,7 +137,7 @@ function renderCopilotTab(hh, analysis, copilot, animateTrace) {
       </div>
       <div class="mini-stat">
         <div class="mini-stat-label">Wash-Sale Locked Lots</div>
-        <div class="mini-stat-val">${analysis.washSaleLots.length} lot(s)</div>
+        <div class="mini-stat-val">${analysis.washSaleLots.length} ${analysis.washSaleLots.length === 1 ? "lot" : "lots"}</div>
       </div>
     </div>
     <div>
@@ -162,7 +162,7 @@ function renderCopilotTab(hh, analysis, copilot, animateTrace) {
     .join("");
 
   const traceEl = document.getElementById("mcpTraceList");
-  document.getElementById("traceTiming").textContent = "5 simulated steps · Browser-Local Prototype · Read-Only";
+  document.getElementById("traceTiming").textContent = "5 steps · read-only";
   traceEl.innerHTML = copilot.trace
     .map((step, i) => {
       const badgeClass =
@@ -170,13 +170,13 @@ function renderCopilotTab(hh, analysis, copilot, animateTrace) {
       return `
         <div class="trace-step ${i === 0 ? "open" : ""}" data-trace-idx="${i}">
           <button type="button" class="trace-step-head">
-            <div>
+            <div style="min-width:0;">
               <div class="trace-tool-name">${i + 1}. ${escapeHtml(step.tool)}()</div>
               <div class="trace-summary">${escapeHtml(step.summary)}</div>
             </div>
             <div class="trace-right">
-              <span class="trace-ms">SIMULATED</span>
               <span class="${badgeClass}">${escapeHtml(step.status)}</span>
+              <span class="trace-chevron" aria-hidden="true">▸</span>
             </div>
           </button>
           <pre class="trace-payload">${escapeHtml(JSON.stringify(step.payload, null, 2))}</pre>
@@ -581,7 +581,7 @@ function renderQueueTab(hh, queue) {
 }
 
 function renderAuditLog() {
-  document.getElementById("auditCount").textContent = `${state.auditLog.length} event(s)`;
+  document.getElementById("auditCount").textContent = `${state.auditLog.length} ${state.auditLog.length === 1 ? "event" : "events"}`;
   document.getElementById("auditLogView").textContent = JSON.stringify(state.auditLog, null, 2);
 }
 

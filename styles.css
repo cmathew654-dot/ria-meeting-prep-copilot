@@ -43,7 +43,7 @@ body {
 }
 
 .num, .kpi-val, td.num, .mono {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
 
@@ -240,7 +240,8 @@ body {
 }
 
 .hkpi-val {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 13px;
   font-weight: 600;
   color: var(--ink);
@@ -289,7 +290,8 @@ body {
 }
 
 .tab-badge {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   font-weight: 600;
   padding: 1px 6px;
@@ -334,10 +336,16 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   margin-bottom: 14px;
   padding-bottom: 10px;
   border-bottom: 1px solid #f1f5f9;
+}
+
+.card-head > div:first-child {
+  flex: 1 1 200px;
+  min-width: 0;
 }
 
 .eyebrow {
@@ -372,14 +380,14 @@ h3 {
 
 .grid-two-wide {
   display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
   gap: 16px;
   align-items: start;
 }
 
 .grid-two-equal {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
@@ -387,6 +395,7 @@ h3 {
 .stack {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 /* Copilot Prompt Card */
@@ -415,7 +424,7 @@ h3 {
 }
 
 .conn-pill {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 11px;
   font-weight: 500;
   padding: 3px 8px;
@@ -631,7 +640,8 @@ h3 {
 }
 
 .mini-stat-val {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 15px;
   font-weight: 700;
   color: var(--ink);
@@ -667,7 +677,8 @@ h3 {
 }
 
 .crm-note-date {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   color: var(--muted);
 }
@@ -679,11 +690,17 @@ h3 {
 
 /* MCP Trace List */
 .trace-meta {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
   color: var(--emerald);
+  background: var(--emerald-bg);
+  border: 1px solid var(--emerald-border);
+  border-radius: 999px;
+  padding: 2px 9px;
   font-weight: 600;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .trace-list {
@@ -718,8 +735,8 @@ h3 {
 }
 
 .trace-tool-name {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--navy);
 }
@@ -728,6 +745,7 @@ h3 {
   font-size: 11.8px;
   color: var(--muted);
   margin-top: 2px;
+  line-height: 1.38;
 }
 
 .trace-right {
@@ -737,8 +755,20 @@ h3 {
   flex-shrink: 0;
 }
 
+.trace-chevron {
+  font-size: 11px;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+  display: inline-block;
+}
+
+.trace-step.open .trace-chevron {
+  transform: rotate(90deg);
+}
+
 .trace-ms {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   color: var(--muted);
 }
@@ -751,7 +781,8 @@ h3 {
   font-family: var(--font-mono);
   font-size: 11px;
   line-height: 1.45;
-  overflow-x: auto;
+  max-height: 190px;
+  overflow: auto;
   border-top: 1px solid #1e293b;
 }
 
@@ -1057,7 +1088,8 @@ tr:hover td {
 }
 
 .bucket-amount {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 21px;
   font-weight: 700;
   color: var(--ink);
@@ -1103,7 +1135,8 @@ tr:hover td {
 }
 
 .num-input {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 13.5px;
   font-weight: 600;
   width: 130px;
@@ -1133,7 +1166,8 @@ tr:hover td {
 }
 
 .recon-pill {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   font-weight: 700;
   padding: 5px 11px;
@@ -1221,7 +1255,8 @@ tr:hover td {
 }
 
 .queue-meta {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   color: var(--muted);
 }
@@ -1262,6 +1297,8 @@ tr:hover td {
   border-radius: var(--radius-sm);
   max-height: 300px;
   overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 /* Modal */
