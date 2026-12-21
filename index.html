@@ -3,271 +3,482 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AdvisorPrep · Pre-Meeting Brief &amp; Cash-Raise Instrument</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='4' fill='%23456f3a'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='sans-serif' font-weight='600' font-size='15'%3EAP%3C/text%3E%3C/svg%3E" />
+  <title>AdvisorPrep · Pre-Meeting &amp; Cash-Raise Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='7' fill='%23131720' stroke='%23ffffff' stroke-opacity='0.18'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23eef1f5' font-family='sans-serif' font-weight='700' font-size='13'%3EAP%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&family=Familjen+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
 </head>
 <body>
-  <div class="app-shell no-print" id="top">
-    <!-- SPLIT HERO: 50/50 separated by tone alone -->
-    <header class="hero-split">
-      <div class="hero-left">
-        <nav class="hero-nav" aria-label="Workspace navigation">
-          <span class="wordmark">AdvisorPrep</span>
-          <div class="hero-nav-links">
-            <a href="#section-agenda">Agenda</a>
-            <a href="#section-holdings">Holdings</a>
-            <a href="#section-review">Review</a>
-            <button id="btnOpenCsvModal" class="nav-link-btn" type="button">Import CSV</button>
-            <button id="btnPrintBrief" class="nav-link-btn" type="button">Print</button>
-          </div>
-        </nav>
+  <div class="shell no-print">
+    <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
 
-        <div class="hero-body">
-          <div class="household-switch-wrap">
-            <label class="sr-only" for="householdSelect">Select household</label>
-            <select id="householdSelect" class="household-select"></select>
-          </div>
-
-          <h1 class="hero-headline reveal-hero">
-            <span class="line-mask"><span id="heroLine1">Chen Family Trust</span></span>
-            <span class="line-mask"><span id="heroLine2">needs one decision.</span></span>
-          </h1>
-
-          <p class="hero-lead" id="heroLead">Loading household summary.</p>
-
-          <div class="hero-actions">
-            <a href="#section-review" class="btn-primary" id="heroPrimaryCta">Review draft plan</a>
-            <a href="#section-holdings" class="link-underlined" id="heroLotsLink">See tax lots</a>
-          </div>
-        </div>
-
-        <div class="hero-meta" id="heroMeta">Synthetic demo · browser-local · zero external writes</div>
+    <!-- Left Navigation Rail -->
+    <aside id="sidebar" class="sidebar" aria-label="Workspace navigation">
+      <div class="sidebar-top">
+        <button id="btnBrandHome" class="brand-btn" type="button" title="Return to Today's Reviews">
+          <span class="brand-mark" aria-hidden="true">AP</span>
+          <span class="brand-copy">
+            <span class="brand-name">AdvisorPrep</span>
+            <span class="brand-sub">Pre-Meeting &amp; Cash Desk</span>
+          </span>
+        </button>
+        <button id="btnCloseSidebar" class="icon-btn mobile-only" type="button" aria-label="Close navigation">&times;</button>
       </div>
 
-      <!-- RIGHT HALF: Live working cash-raise instrument -->
-      <div class="hero-right" data-ui>
-        <div class="instrument">
-          <div class="status-slab" id="heroSlab">
-            <div class="status-slab-num" id="heroSlabAmount">$0</div>
-            <div class="status-slab-line" id="heroSlabStatus">Balanced · $0.00 variance</div>
-          </div>
+      <button id="btnSidebarSearch" class="sidebar-search" type="button">
+        <span class="sidebar-search-left">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.75" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M10.75 10.75L14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+          <span>Search or jump&hellip;</span>
+        </span>
+        <kbd class="kbd">⌘K</kbd>
+      </button>
 
-          <div class="control-block">
-            <div class="control-head">
-              <label for="cashNeedSlider">Cash needed</label>
-              <span class="control-readout" id="heroVarianceReadout">Variance $0.00</span>
-            </div>
-            <div class="cash-entry-row">
-              <div class="money-field">
-                <span aria-hidden="true">$</span>
-                <input id="cashNeedInput" type="number" min="0" step="5000" aria-label="Target cash raise in dollars" />
-              </div>
-              <input id="cashNeedSlider" type="range" min="0" max="500000" step="5000" class="cash-slider" aria-label="Target cash raise slider" />
-            </div>
-            <div class="toggle-group">
-              <label class="toggle-check">
-                <input id="chkBlockWashSale" type="checkbox" checked />
-                <span>Block 30-day wash sales</span>
-              </label>
-              <label class="toggle-check">
-                <input id="chkPrioritizeRmd" type="checkbox" checked />
-                <span>Satisfy remaining RMD first</span>
-              </label>
-            </div>
-          </div>
+      <nav class="side-nav">
+        <button id="navOverview" class="nav-item active" type="button">
+          <span class="nav-item-left">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="1.75" y="1.75" width="5.25" height="5.25" rx="1.2" stroke="currentColor" stroke-width="1.35"/>
+              <rect x="9" y="1.75" width="5.25" height="5.25" rx="1.2" stroke="currentColor" stroke-width="1.35"/>
+              <rect x="1.75" y="9" width="5.25" height="5.25" rx="1.2" stroke="currentColor" stroke-width="1.35"/>
+              <rect x="9" y="9" width="5.25" height="5.25" rx="1.2" stroke="currentColor" stroke-width="1.35"/>
+            </svg>
+            <span>Today's Reviews</span>
+          </span>
+          <span id="sidebarOverviewCount" class="nav-badge">4</span>
+        </button>
 
-          <div class="live-steps" id="heroLiveSteps"></div>
+        <div class="side-label">Households</div>
+        <div id="sidebarHouseholds" class="household-list"></div>
+      </nav>
 
-          <div class="instrument-foot">
-            <button type="button" class="btn-primary" id="btnStageTradeTicket">Add to review</button>
-            <span class="instrument-note" id="heroTaxNote"></span>
-          </div>
-        </div>
+      <div class="sidebar-foot">
+        <button id="btnOpenCsvModal" class="btn-secondary btn-block btn-sm" type="button">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M8 10.5V2.5M8 2.5L5 5.5M8 2.5L11 5.5M2.5 11.5V12.5C2.5 13.05 2.95 13.5 3.5 13.5H12.5C13.05 13.5 13.5 13.05 13.5 12.5V11.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Import CSV</span>
+        </button>
+        <div class="foot-note">Sample households · browser-local</div>
       </div>
-    </header>
+    </aside>
 
-    <main class="workbook">
-      <!-- SECTION 1: AGENDA & HOUSEHOLD NUMBERS -->
-      <section class="band reveal" id="section-agenda">
-        <div class="band-head">
-          <h2>Meeting brief</h2>
-          <a href="#top" class="back-top">Top</a>
+    <!-- Main Column -->
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="btnOpenSidebar" class="icon-btn mobile-only" type="button" aria-label="Open navigation">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M2 4H14M2 8H14M2 12H14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <div id="breadcrumb" class="breadcrumb">Today's Reviews</div>
         </div>
-
-        <div class="brief-grid">
-          <div class="brief-figures" id="briefFigures"></div>
-          <div class="brief-agenda">
-            <p class="band-intro" id="briefIntro"></p>
-            <ul class="agenda-list" id="agendaList"></ul>
-          </div>
+        <div class="topbar-actions">
+          <button id="btnTopCmdk" class="btn-ghost btn-sm cmdk-trigger" type="button" title="Open Command Palette">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.75" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M10.75 10.75L14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+            <span class="hide-xs">Command</span>
+            <kbd class="kbd hide-xs">⌘K</kbd>
+          </button>
+          <button id="btnPrintBrief" class="btn-ghost btn-sm hide-xs" type="button">Print Brief</button>
+          <button id="btnTopPacketStatus" class="packet-status-pill" type="button" title="Open Sign-Off &amp; Live Packet">
+            <span class="dot dot-warn" id="topPacketDot"></span>
+            <span id="topPacketText">0/3 approved</span>
+          </button>
         </div>
-      </section>
+      </header>
 
-      <!-- SECTION 2: TAX BUCKETS, WATERFALL DETAIL & GUARDRAILS -->
-      <section class="band band-toned reveal" id="section-cash">
-        <div class="band-head">
-          <div>
-            <h2>Cash waterfall &amp; tax buckets</h2>
-            <p class="band-sub" id="cashMeta"></p>
-          </div>
-          <span class="status-text" id="reconBadge">Variance $0.00</span>
-        </div>
-
-        <div id="waterfallOutput"></div>
-
-        <div class="bucket-grid" id="mmBucketGrid"></div>
-
-        <div class="facts-pair">
-          <div>
-            <h3 class="sub-heading">Annual cash inflows &amp; spending</h3>
-            <div class="fact-rows" id="mmIncomeGrid"></div>
-          </div>
-          <div>
-            <h3 class="sub-heading">RMD, titling &amp; advisors</h3>
-            <div class="fact-rows" id="mmGuardrails"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- SECTION 3: HOLDINGS, OVERLAP, FEE AUDIT & TAX LOTS -->
-      <section class="band reveal" id="section-holdings">
-        <div class="band-head">
-          <div>
-            <h2>Holdings &amp; fee check</h2>
-            <p class="band-sub" id="holdingsMeta"></p>
-          </div>
-          <div class="preset-group" id="modelPresets" role="group" aria-label="Target allocation model">
-            <button type="button" class="preset-btn active" data-model="household">IPS target</button>
-            <button type="button" class="preset-btn" data-model="growth">80/20</button>
-            <button type="button" class="preset-btn" data-model="balanced">60/40</button>
-            <button type="button" class="preset-btn" data-model="preservation">40/60</button>
-          </div>
-        </div>
-
-        <div class="kpi-strip" id="xrayKpis"></div>
-
-        <div class="split-two">
-          <div>
-            <div class="mini-head">
-              <h3 class="sub-heading">Allocation drift</h3>
-              <span class="sub-meta" id="driftStatusTag"></span>
-            </div>
-            <div id="driftBars" class="bar-stack"></div>
-          </div>
-          <div>
-            <div class="mini-head">
-              <h3 class="sub-heading">Look-through stock overlap</h3>
-              <span class="sub-meta" id="overlapTag"></span>
-            </div>
-            <div id="overlapList" class="bar-stack"></div>
-          </div>
-        </div>
-
-        <div class="table-block">
-          <div class="mini-head">
-            <h3 class="sub-heading">High-fee fund swap candidates</h3>
-            <span class="sub-meta" id="feeSavingsTag"></span>
-          </div>
-          <div id="feeAuditTableWrap" class="table-wrap"></div>
-        </div>
-
-        <div class="table-block">
-          <div class="mini-head">
-            <h3 class="sub-heading">Tax lots</h3>
-            <label class="sr-only" for="accountFilter">Filter tax lots by account</label>
-            <select id="accountFilter" class="select-plain"></select>
-          </div>
-          <div id="holdingsTableWrap" class="table-wrap"></div>
-        </div>
-      </section>
-
-      <!-- SECTION 4: HUMAN REVIEW QUEUE -->
-      <section class="band band-toned reveal" id="section-review">
-        <div class="band-head">
-          <div>
-            <h2>Pending review</h2>
-            <p class="band-sub">Edit, approve, or skip each drafted item before export. Nothing writes to a CRM, email client, or custodian.</p>
-          </div>
-          <span class="status-text" id="queueSummary"></span>
-        </div>
-
-        <div id="approvalQueueList" class="review-stack"></div>
-
-        <div class="export-bar">
-          <button type="button" class="btn-primary" id="btnDownloadAuditJson">Export approved JSON</button>
-          <button type="button" class="btn-quiet" id="btnCopyWebhookJson">Copy CRM payload</button>
-          <span id="exportFeedback" class="export-feedback"></span>
-        </div>
-      </section>
-
-      <!-- SECTION 5: RECENT NOTES & COLLAPSED PIPELINE TRACE -->
-      <section class="band reveal" id="section-notes">
-        <div class="band-head">
-          <h2>Recent notes</h2>
-          <span class="sub-meta" id="crmSyncTag"></span>
-        </div>
-
-        <div id="crmNotesList" class="notes-stack"></div>
-
-        <details class="inspector" id="techInspector">
-          <summary>Simulated pipeline trace &amp; session log (browser-local read-only fixtures)</summary>
-          <div class="inspector-grid">
-            <div>
-              <div class="mini-head">
-                <h3 class="sub-heading">Five simulated tool steps</h3>
-                <button type="button" class="link-underlined" id="btnRerunTrace">Re-run</button>
+      <main class="content">
+        <!-- VIEW 1: TODAY'S REVIEWS EXECUTIVE DESK -->
+        <section id="viewOverview" class="view">
+          <div class="verdict-strip">
+            <div class="verdict-main">
+              <div class="verdict-eyebrow">Today's Reviews &middot; Advisor Workbench</div>
+              <div class="verdict-headline">
+                <span id="verdictAum" class="verdict-num">$28.0M</span>
+                <span class="verdict-sub">in review across <strong id="verdictHhCount">4</strong> households &middot; <strong id="verdictCash">$794K</strong> staged cash raises</span>
               </div>
-              <div id="mcpTraceList" class="trace-stack"></div>
+              <div id="verdictStats" class="verdict-stats"></div>
             </div>
-            <div>
-              <div class="mini-head">
-                <h3 class="sub-heading">Session log</h3>
-                <span class="sub-meta" id="auditCount">0 events</span>
+            <div class="verdict-right">
+              <div class="filter-label">Custodian Lens</div>
+              <div class="segmented" id="custodianFilters" role="group" aria-label="Filter by custodian">
+                <button type="button" class="seg-btn active" data-cust="ALL">All Custodians</button>
+                <button type="button" class="seg-btn" data-cust="Schwab">Schwab</button>
+                <button type="button" class="seg-btn" data-cust="Fidelity">Fidelity</button>
               </div>
-              <pre id="auditLogView" class="log-pre"></pre>
             </div>
           </div>
-        </details>
-      </section>
-    </main>
 
-    <footer class="site-footer">
-      <span>Cyril Mathew, MBA · Series 7, 63, 65</span>
-      <span class="footer-links">
-        <a href="https://github.com/cmathew654-dot" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://www.linkedin.com/in/cyrmath" target="_blank" rel="noopener">LinkedIn</a>
-        <span>Synthetic data only</span>
-      </span>
-    </footer>
+          <!-- Signature Module: Cartesian Review-Readiness Matrix -->
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h1 class="panel-title-lg">Review-Readiness Matrix</h1>
+                <p class="panel-sub">Hover any cell for live numbers and compliance context. Click any cell to jump directly into the right workflow tab.</p>
+              </div>
+              <span id="matrixLegend" class="legend-row">
+                <span class="legend-item"><span class="dot dot-ok"></span>Ready / Clean</span>
+                <span class="legend-item"><span class="dot dot-warn"></span>Action Due</span>
+                <span class="legend-item"><span class="dot dot-danger"></span>Blocker</span>
+              </span>
+            </div>
+            <div class="matrix-scroll">
+              <div id="readinessMatrix" class="matrix-grid"></div>
+            </div>
+          </div>
+
+          <!-- Ranked Action Feed -->
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Blocking Before Meeting Close</h2>
+                <p class="panel-sub">Ranked cross-household exceptions across RMD deadlines, 30-day wash-sale windows, beneficiary flags, Form ADV, and fee drag.</p>
+              </div>
+              <span id="actionFeedMeta" class="panel-meta"></span>
+            </div>
+            <div id="actionFeedList" class="feed-list"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: HOUSEHOLD E2E WORKSPACE -->
+        <section id="viewHousehold" class="view hidden">
+          <div id="householdHeader" class="hh-header"></div>
+
+          <div class="workflow-bar" role="tablist" aria-label="Household E2E workflow">
+            <button class="wf-tab active" type="button" role="tab" data-tab="cash" aria-selected="true">
+              <span class="wf-step">1</span>
+              <span>Cash &amp; Tax Engine</span>
+            </button>
+            <button class="wf-tab" type="button" role="tab" data-tab="xray" aria-selected="false">
+              <span class="wf-step">2</span>
+              <span>Portfolio X-Ray &amp; Fee Swaps</span>
+            </button>
+            <button class="wf-tab" type="button" role="tab" data-tab="signoff" aria-selected="false">
+              <span class="wf-step">3</span>
+              <span>Sign-Off &amp; Live Packet</span>
+              <span id="tabPendingBadge" class="wf-badge">3</span>
+            </button>
+          </div>
+
+          <!-- MODULE 1: CASH & TAX ENGINE -->
+          <div id="panelCash" class="tab-panel">
+            <div class="panel sandbox-panel">
+              <div class="sandbox-top">
+                <div class="sandbox-input-col">
+                  <label class="field-label" for="cashNeedInput">Target Cash Raise</label>
+                  <div class="cash-input-row">
+                    <div class="money-input">
+                      <span class="money-prefix" aria-hidden="true">$</span>
+                      <input id="cashNeedInput" type="number" min="0" step="5000" aria-label="Target cash raise in dollars" />
+                    </div>
+                    <div class="preset-chips" role="group" aria-label="Quick cash presets">
+                      <button type="button" class="chip-btn" data-cash="50000">$50K</button>
+                      <button type="button" class="chip-btn" data-cash="125000">$125K</button>
+                      <button type="button" class="chip-btn" data-cash="250000">$250K</button>
+                      <button type="button" class="chip-btn" data-cash="350000">$350K</button>
+                      <button type="button" class="chip-btn" data-cash="500000">$500K</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="sandbox-right">
+                  <div class="sandbox-metrics">
+                    <span id="cashReconPill" class="status-pill is-ok">Balanced &middot; $0.00 variance</span>
+                    <span id="cashTaxDragPill" class="status-pill">Est. LTCG drag: $0</span>
+                  </div>
+                  <button id="btnStageTradeTicket" class="btn-primary btn-sm" type="button">Stage Ticket to Sign-Off</button>
+                </div>
+              </div>
+              <div class="sandbox-bottom">
+                <div class="toggle-row">
+                  <label class="toggle">
+                    <input id="chkBlockWashSale" type="checkbox" checked />
+                    <span class="toggle-track" aria-hidden="true"></span>
+                    <span>Block 30-day wash sales</span>
+                  </label>
+                  <label class="toggle">
+                    <input id="chkPrioritizeRmd" type="checkbox" checked />
+                    <span class="toggle-track" aria-hidden="true"></span>
+                    <span>Satisfy remaining RMD first</span>
+                  </label>
+                </div>
+                <div id="stageFeedback" class="stage-feedback"></div>
+              </div>
+            </div>
+
+            <!-- Dual Interactive ECharts Canvas Panels -->
+            <div class="charts-grid">
+              <div class="panel chart-panel">
+                <div class="panel-head">
+                  <div>
+                    <h2 class="panel-title">Cash-Raise Liquidity Flow</h2>
+                    <p class="panel-sub">Source accounts &rarr; tax priority tiers &rarr; staged proceeds (click any node to highlight rows).</p>
+                  </div>
+                  <span id="sankeyFilterPill" class="clear-pill hidden"></span>
+                </div>
+                <div id="chartSankey" class="echarts-box"></div>
+              </div>
+
+              <div class="panel chart-panel">
+                <div class="panel-head">
+                  <div>
+                    <h2 class="panel-title">Tax-Lot Decision Map</h2>
+                    <p class="panel-sub">X: Unrealized G/L % &middot; Y: Expense ratio (bps) &middot; Size: MV (click any dot to inspect).</p>
+                  </div>
+                  <div class="chart-legend-mini">
+                    <span><i class="dot dot-ok"></i>Sell</span>
+                    <span><i class="dot dot-danger"></i>Wash</span>
+                    <span><i class="dot dot-warn"></i>High ER</span>
+                    <span><i class="dot dot-accent"></i>Hold</span>
+                  </div>
+                </div>
+                <div id="chartScatter" class="echarts-box"></div>
+              </div>
+            </div>
+
+            <!-- Selected Lot Inspector Bar -->
+            <div id="lotInspector" class="inspector-bar hidden"></div>
+
+            <!-- Waterfall Table + Warnings -->
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">Reconciled Sell Waterfall</h2>
+                  <p id="waterfallMeta" class="panel-sub"></p>
+                </div>
+                <button id="btnClearCashFilter" class="btn-ghost btn-sm hidden" type="button">Clear filter</button>
+              </div>
+              <div id="cashWarnings"></div>
+              <div id="waterfallTableWrap" class="table-wrap"></div>
+            </div>
+
+            <!-- Tax Buckets + Household Context -->
+            <div class="two-col-even">
+              <div class="panel">
+                <div class="panel-head">
+                  <h2 class="panel-title">Tax Buckets</h2>
+                  <span id="bucketTotalMeta" class="panel-meta"></span>
+                </div>
+                <div id="bucketGrid" class="bucket-grid"></div>
+              </div>
+              <div class="panel">
+                <div class="panel-head">
+                  <h2 class="panel-title">Meeting Context &amp; CRM Notes</h2>
+                  <span id="cashNotesMeta" class="panel-meta"></span>
+                </div>
+                <div id="cashNotesStrip" class="notes-compact"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- MODULE 2: PORTFOLIO X-RAY & FEE SWAPS -->
+          <div id="panelXray" class="tab-panel hidden">
+            <div class="xray-toolbar">
+              <div class="segmented" id="modelPresets" role="group" aria-label="Target allocation model">
+                <button type="button" class="seg-btn active" data-model="household">IPS Target</button>
+                <button type="button" class="seg-btn" data-model="growth">80/20</button>
+                <button type="button" class="seg-btn" data-model="balanced">60/40</button>
+                <button type="button" class="seg-btn" data-model="preservation">40/60</button>
+              </div>
+              <div id="xraySummaryStrip" class="summary-chips"></div>
+            </div>
+
+            <div class="charts-grid">
+              <div class="panel chart-panel">
+                <div class="panel-head">
+                  <div>
+                    <h2 class="panel-title">Allocation Drift vs. Model</h2>
+                    <p id="driftModelSub" class="panel-sub"></p>
+                  </div>
+                  <div class="chart-legend-mini">
+                    <span><i class="dot dot-warn"></i>Overweight</span>
+                    <span><i class="dot dot-accent"></i>Underweight</span>
+                  </div>
+                </div>
+                <div id="chartDrift" class="echarts-box echarts-sm"></div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <div>
+                    <h2 class="panel-title">Look-Through Mega-Cap Overlap</h2>
+                    <p class="panel-sub">Click any stock row to isolate its contributing holdings in the Tax Lots table below.</p>
+                  </div>
+                  <span id="overlapTopPill" class="status-pill is-warn"></span>
+                </div>
+                <div id="overlapList" class="overlap-list"></div>
+              </div>
+            </div>
+
+            <!-- Interactive Fee-Swap Simulator -->
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">Tax-Free IRA Fee-Swap Simulator</h2>
+                  <p class="panel-sub">Toggle legacy mutual funds below to model pro-forma weighted expense ratio and stage a swap sheet to Sign-Off.</p>
+                </div>
+                <div class="swap-head-right">
+                  <div id="swapLiveStats" class="swap-stats"></div>
+                  <button id="btnStageSwaps" type="button" class="btn-primary btn-sm">Stage Selected Swaps</button>
+                </div>
+              </div>
+              <div id="swapFeedback" class="stage-feedback"></div>
+              <div id="feeAuditTableWrap" class="table-wrap"></div>
+            </div>
+
+            <!-- Account-Filtered Tax Lots Table -->
+            <div class="panel">
+              <div class="panel-head">
+                <div class="lots-head-left">
+                  <h2 class="panel-title">Tax Lots</h2>
+                  <span id="lotsOverlapFilterPill" class="clear-pill hidden"></span>
+                </div>
+                <label class="sr-only" for="accountFilter">Filter tax lots by account</label>
+                <select id="accountFilter" class="select-input"></select>
+              </div>
+              <div id="holdingsTableWrap" class="table-wrap"></div>
+            </div>
+          </div>
+
+          <!-- MODULE 3: SIGN-OFF & LIVE PACKET -->
+          <div id="panelSignoff" class="tab-panel hidden">
+            <div class="signoff-split">
+              <!-- Left Pane: Human-Gated Approval Queue -->
+              <div class="signoff-left">
+                <div class="panel compact-head-panel">
+                  <div class="panel-head">
+                    <div>
+                      <h2 class="panel-title">Human Approval Queue</h2>
+                      <p class="panel-sub">Edit, approve, or skip each draft. Shortfall tickets stay locked until proceeds balance.</p>
+                    </div>
+                    <span id="queueProgressPill" class="status-pill is-warn">0/3 approved</span>
+                  </div>
+                </div>
+
+                <div id="reviewFeedback" class="stage-feedback"></div>
+                <div id="approvalQueueList" class="review-list"></div>
+
+                <div class="panel">
+                  <div class="panel-head">
+                    <h2 class="panel-title">Compliance &amp; Estate Guardrails</h2>
+                  </div>
+                  <div id="guardrailsList" class="fact-list"></div>
+                </div>
+
+                <details class="panel details-panel">
+                  <summary class="details-summary">Recent CRM Notes &amp; Cash Flow Snapshot</summary>
+                  <div id="signoffContextBody" class="details-body"></div>
+                </details>
+              </div>
+
+              <!-- Right Pane: Sticky Live Meeting Packet + SHA-256 Seal -->
+              <aside class="packet-sticky">
+                <div class="panel packet-card">
+                  <div class="packet-head">
+                    <div>
+                      <div class="packet-eyebrow">Live Meeting Packet</div>
+                      <h2 id="packetTitle" class="packet-title">Chen Family Trust</h2>
+                      <p id="packetSub" class="panel-sub"></p>
+                    </div>
+                    <span id="packetSealState" class="status-pill is-accent">Live</span>
+                  </div>
+
+                  <div class="seal-box">
+                    <div class="seal-top">
+                      <span class="seal-label">SHA-256 Packet Seal</span>
+                      <span class="seal-meta">Web Crypto &middot; live</span>
+                    </div>
+                    <div id="packetSha256" class="seal-hash">Computing&hellip;</div>
+                  </div>
+
+                  <div id="packetStatusPills" class="flag-row"></div>
+
+                  <div class="packet-block">
+                    <div class="packet-block-label">Approved Actions</div>
+                    <div id="packetApprovedList" class="packet-approved-list"></div>
+                  </div>
+
+                  <div class="packet-block">
+                    <div class="packet-block-label">Session Activity Log</div>
+                    <div id="packetActivityLog" class="activity-list"></div>
+                  </div>
+
+                  <div class="packet-actions">
+                    <button id="btnCopyPacket" type="button" class="btn-primary btn-sm">Copy Approved Packet</button>
+                    <button id="btnPacketPrint" type="button" class="btn-secondary btn-sm">Print Brief</button>
+                    <button id="btnExportJson" type="button" class="btn-ghost btn-sm" title="Explicit opt-in JSON download">Export JSON</button>
+                  </div>
+                  <div id="packetFeedback" class="stage-feedback"></div>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
   </div>
 
-  <!-- Print brief sheet -->
+  <!-- Print Brief Sheet -->
   <section id="printBriefSheet" class="print-only"></section>
+
+  <!-- Floating Interconnected Hover Card -->
+  <div id="hoverCard" class="hover-card hidden no-print" role="tooltip"></div>
+
+  <!-- Command Palette (Ctrl/Cmd + K) -->
+  <div id="cmdkModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="cmdk-card">
+      <div class="cmdk-input-row">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.75" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M10.75 10.75L14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <input id="cmdkInput" type="text" placeholder="Jump to household, ticker, view, or action&hellip;" autocomplete="off" />
+        <kbd class="kbd">ESC</kbd>
+      </div>
+      <div id="cmdkList" class="cmdk-list"></div>
+      <div class="cmdk-foot">
+        <span><kbd class="kbd">&uarr;&darr;</kbd> Navigate</span>
+        <span><kbd class="kbd">&crarr;</kbd> Open</span>
+        <span><kbd class="kbd">ESC</kbd> Close</span>
+      </div>
+    </div>
+  </div>
 
   <!-- CSV Import Modal -->
   <div id="csvModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="csvModalTitle">
     <div class="modal-card">
       <div class="modal-head">
-        <h2 id="csvModalTitle">Import custodian CSV</h2>
-        <button id="btnCloseCsvModal" class="icon-close" type="button" aria-label="Close modal">×</button>
+        <div>
+          <h2 id="csvModalTitle" class="modal-title">Import Custodian CSV</h2>
+          <p class="panel-sub">Parsed locally in browser memory. Zero server upload.</p>
+        </div>
+        <button id="btnCloseCsvModal" class="icon-btn" type="button" aria-label="Close modal">&times;</button>
       </div>
-      <p class="band-sub">Parsed in browser memory via FileReader. Zero server upload.</p>
-      <div class="modal-tools">
-        <label class="btn-quiet file-label">
-          Choose file
-          <input id="csvFileInput" type="file" accept=".csv,text/csv" hidden />
-        </label>
-        <button id="btnLoadSampleCsv" type="button" class="link-underlined">Load 12-row Schwab/Fidelity sample</button>
+      <div class="modal-body">
+        <div class="modal-tools">
+          <label class="btn-secondary btn-sm file-label">
+            Choose CSV File
+            <input id="csvFileInput" type="file" accept=".csv,text/csv" hidden />
+          </label>
+          <button id="btnLoadSampleCsv" type="button" class="link-btn">Load 12-row Schwab/Fidelity sample</button>
+        </div>
+        <textarea id="csvTextarea" class="text-area mono-input" rows="8" placeholder="account,custodian,bucket,ticker,name,assetClass,marketValue,costBasis,expenseRatioBps,holdingPeriod,recentBuyDays"></textarea>
+        <div id="csvValidationBox" class="inline-alert hidden"></div>
       </div>
-      <textarea id="csvTextarea" class="csv-textarea" rows="8" placeholder="account,custodian,bucket,ticker,name,assetClass,marketValue,costBasis,expenseRatioBps,holdingPeriod,recentBuyDays"></textarea>
-      <div id="csvValidationBox" class="csv-validation hidden"></div>
       <div class="modal-foot">
-        <button id="btnCancelCsv" type="button" class="link-underlined">Cancel</button>
-        <button id="btnApplyCsv" type="button" class="btn-primary">Parse &amp; load CSV</button>
+        <span></span>
+        <div class="modal-foot-actions">
+          <button id="btnCancelCsv" type="button" class="btn-ghost btn-sm">Cancel</button>
+          <button id="btnApplyCsv" type="button" class="btn-primary btn-sm">Parse &amp; Load CSV</button>
+        </div>
       </div>
     </div>
   </div>
